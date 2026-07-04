@@ -1,0 +1,70 @@
+version: "3.9"
+
+services:
+
+  mysql:
+    image: mysql:8
+    container_name: mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: netflix
+    ports:
+      - "3306:3306"
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.1
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.1
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+  content-service:
+    build: ./content-service
+    ports:
+      - "8081:8081"
+    depends_on:
+      - mysql
+      - kafka
+
+  video-service:
+    build: ./video-service
+    ports:
+      - "8082:8082"
+    depends_on:
+      - kafka
+
+  encoding-service:
+    build: ./encoding-service
+    ports:
+      - "8083:8083"
+    depends_on:
+      - kafka
+
+  streaming-service:
+    build: ./streaming-service
+    ports:
+      - "8084:8084"
+    depends_on:
+      - redis
+
+  frontend:
+    build: ./mini-netflix-frontend
+    ports:
+      - "5500:5500"
+    depends_on:
+      - content-service

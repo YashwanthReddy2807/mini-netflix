@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: encoding-service
+
+  kafka:
+    bootstrap-servers: kafka:9092
+
+    consumer:
+      group-id: encoding-service-group
+      auto-offset-reset: earliest
+
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+
+      properties:
+        spring:
+          json:
+            trusted:
+              packages: "*"
+            use:
+              type:
+                headers: false
+            value:
+              default:
+                type: com.netflix.encodingservice.event.VideoUploadedEvent
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+server:
+  port: 8083
+
+aws:
+  access-key: "${AWS_ACCESS_KEY:}"
+  secret-key: "${AWS_SECRET_KEY:}"
+  region: "${AWS_REGION:eu-north-1}"
+
+  s3:
+    bucket-name: netflix-streaming-videos-303357409599-eu-north-1-an
+
+ffmpeg:
+  path: /usr/bin/ffmpeg
+
+encoding:
+  base-path: /tmp/encoding
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
